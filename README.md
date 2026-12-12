@@ -1,164 +1,148 @@
-# PDF Chatbot with Streamlit and LangChain
+# PDF Chatbot using Streamlit, LangChain, Gemini & FAISS
 
-This project creates a PDF chatbot using Streamlit and LangChain. The chatbot can read and understand uploaded PDF files, allowing users to ask questions and receive answers based on the content of those documents.
+This project is an AI-powered PDF Chatbot built using **Streamlit, LangChain, Google Gemini, and FAISS**. It allows users to upload one or multiple PDF documents and ask questions based on their content.
 
-## Prerequisites
+The application uses Google's Gemini Embedding Model to convert text into vector representations and FAISS for efficient similarity-based retrieval. The retrieved document chunks are then passed to Google's Gemini Flash model to generate context-aware answers.
 
-Ensure you have the following libraries installed:
-- `os`
-- `streamlit`
-- `langchain`
-- `langchain_chroma`
-- `langchain_core`
-- `langchain_openai`
+## Features
 
-You can install the required libraries using pip:
+- **Multiple PDF Uploads:** Upload multiple PDF documents through the Streamlit interface.
+- **PDF Text Extraction:** Extract textual content from uploaded PDF files using PyPDF2.
+- **Text Chunking:** Split extracted text into smaller chunks using RecursiveCharacterTextSplitter.
+- **Vector Embeddings:** Generate embeddings using Google's `gemini-embedding-001` model.
+- **Vector Database:** Store and retrieve document embeddings using FAISS.
+- **Semantic Search:** Retrieve the top 5 most relevant document chunks based on user queries.
+- **AI-Powered Responses:** Generate answers using Google's Gemini Flash model.
+- **Context-Based Answering:** Answers are generated using retrieved PDF content. If the answer is unavailable in the context, the chatbot returns an appropriate message.
+
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Streamlit | Interactive web interface |
+| PyPDF2 | PDF text extraction |
+| LangChain | LLM application orchestration |
+| Google Gemini | Text embeddings and AI responses |
+| FAISS | Vector storage and similarity search |
+| RecursiveCharacterTextSplitter | Text chunking |
+| Python-dotenv | Environment variable management |
+
+## Project Architecture
+
+The application follows a Retrieval-Augmented Generation (RAG) architecture.
+
+1. **PDF Upload:** Users upload PDF documents through the Streamlit sidebar.
+2. **Text Extraction:** PyPDF2 extracts text from the uploaded PDF pages.
+3. **Text Splitting:** RecursiveCharacterTextSplitter divides the extracted text into chunks of 1000 characters with an overlap of 200 characters.
+4. **Embedding Generation:** Google Gemini Embeddings converts each text chunk into a numerical vector.
+5. **Vector Storage:** FAISS stores the generated embeddings locally in the `faiss_index` directory.
+6. **Query Processing:** When a user asks a question, the query is converted into an embedding.
+7. **Similarity Search:** FAISS retrieves the top 5 most relevant chunks using semantic similarity.
+8. **Response Generation:** The retrieved context and user question are passed to Gemini Flash through a LangChain prompt chain.
+9. **Answer Display:** The generated response is displayed in the Streamlit interface.
+
+## Installation and Setup
+
+### 1. Clone the Repository
+
 ```bash
-pip install streamlit langchain langchain_chroma langchain_core langchain_openai
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd pdfchatBot
 ```
+
+### 2. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate the environment:
+
+**Windows:**
+```bash
+venv\Scripts\activate
+```
+
+**Linux / macOS:**
+```bash
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure Google Gemini API Key
+
+Create a `.env` file in the project root directory:
+
+```env
+GOOGLE_API_KEY=your_google_gemini_api_key
+```
+
+Get your API key from [Google AI Studio](https://aistudio.google.com/apikey).
+
+### 5. Run the Application
+
+```bash
+streamlit run app.py
+```
+
+The application will start locally at:
+
+```text
+http://localhost:8501
+```
+
 ## Project Structure
 
-- **Main functionality**:
-    - Upload PDF files.
-    - Load and read the content of PDF files.
-    - Process the content and create embeddings.
-    - Ask questions based on the content and get responses from the chatbot.
-
-## Code Explanation
-
-### 1. Load ChatGPT Model
-
-The `ChatOpenAI` model is loaded to generate responses based on user queries.
-```python
-llm = ChatOpenAI(model="gpt-3.5-turbo-0125")
+```text
+pdfchatBot/
+│
+├── app.py                 # Main Streamlit application
+├── requirements.txt       # Project dependencies
+├── .env                   # Gemini API key
+├── .gitignore             # Files excluded from Git
+│
+├── faiss_index/           # Locally persisted FAISS vector database
+│   ├── index.faiss
+│   └── index.pkl
+│
+└── venv/                  # Python virtual environment
 ```
 
-### 2. Read Documents
+The `faiss_index` directory is generated automatically after processing the uploaded PDFs. It is not included in the Git repository.
 
-A function to read documents from a specified directory.
-```python
-def read_doc(directory):
-    file_loader = PyPDFDirectoryLoader(directory)
-    documents = file_loader.load()
-    return documents
-```
+## How to Use
 
-### 3. Format Documents
+1. Start the Streamlit application.
+2. Upload one or multiple PDF documents using the sidebar.
+3. Click the **Submit & Process** button.
+4. Wait until the application extracts text, generates embeddings, and creates the FAISS vector index.
+5. Enter your question in the input field.
+6. The application retrieves relevant information from the uploaded PDFs.
+7. Gemini generates and displays an answer based on the retrieved context.
 
-A function to format the documents into a single string.
-```python
-def format_docs(docs):
-    return "\n\n".join(doc.page_content for doc in docs)
-```
+## Environment Variables
 
-### 4. Initialize Session State
+| Variable | Description |
+|---|---|
+| `GOOGLE_API_KEY` | API key used to access Google Gemini services |
 
-Initialize the session state to keep track of messages.
-```python
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-```
+## Future Improvements
 
-### 5. Sidebar Layout for File Upload
-
-Create a sidebar for file uploads.
-```python
-st.sidebar.title("Upload PDF")
-uploaded_files = st.sidebar.file_uploader("Choose PDF file/files", accept_multiple_files=True)
-for uploaded_file in uploaded_files or []:
-    if uploaded_file is not None:
-        file_name = uploaded_file.name
-        save_directory = "documents/"
-        if not os.path.exists(save_directory):
-            os.makedirs(save_directory)
-        save_path = os.path.join(save_directory, file_name)
-        with open(save_path, "wb") as f:
-            f.write(uploaded_file.getbuffer())
-        st.sidebar.success(f"File '{file_name}' uploaded successfully!")
-```
-
-### 6. Main Content Layout
-
-Display the chat history and handle user inputs.
-```python
-st.title("🤖PDF Chatbot🤖")
-
-all_messages = st.session_state.messages
-for message in all_messages:
-    with st.container():
-        with st.chat_message(message["role"]):
-            st.write(message["prompt"])
-        with st.chat_message("assistant"):
-            st.write(message["response"])
-```
-
-### 7. Main Functionality
-
-Load documents, create embeddings, and handle user queries.
-```python
-status = "Failed"
-if uploaded_files:
-    status = "Success"
-    docs = read_doc('documents/')
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-    splits = text_splitter.split_documents(docs)
-    vectorstore = Chroma.from_documents(documents=splits, embedding=OpenAIEmbeddings())
-    retriever = vectorstore.as_retriever()
-    prompt = hub.pull("rlm/rag-prompt")
-    rag_chain = (
-        {"context": retriever | format_docs, "question": RunnablePassthrough()}
-        | prompt
-        | llm
-        | StrOutputParser()
-    )
-    prompt = st.text_input("Ask your question")
-    if prompt:
-        response = rag_chain.invoke(prompt)
-        st.session_state.messages.append({"role": "user", "prompt": prompt, "response": response})
-
-        with st.container():
-                st.markdown(
-                    f"<div style='display: flex; align-items: flex-start;'>"
-                    f"<div>{ai_icon}</div>"
-                    f"<div>{response}</div>"
-                    f"</div>",
-                    unsafe_allow_html=True
-                )
-        rag_chain.invoke(" ")
-```
-
-### 8. CSS for Chat Bar
-
-CSS to pin the chat bar to the bottom of the screen.
-```python
-st.markdown(
-    """
-    <style>
-    .stInput {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        z-index: 1;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-```
-
-## How to Run
-
-1. Ensure all prerequisites are installed.
-2. Save the script as `pdf_chatbot.py`.
-3. Run the script using Streamlit:
-    ```bash
-    streamlit run pdf_chatbot.py
-    ```
-4. Upload your PDF files through the sidebar.
-5. Ask questions using the text input at the bottom of the page.
+- Maintain conversational history using Streamlit Session State.
+- Support persistent chat sessions.
+- Improve document retrieval using metadata filtering.
+- Add source citations and page numbers to generated answers.
+- Implement caching to optimize embedding and vector database loading.
+- Support additional document formats.
 
 ## Conclusion
 
-This project demonstrates how to create a chatbot that can understand and respond to questions based on the content of uploaded PDF documents. By leveraging Streamlit and LangChain, we can build an interactive and user-friendly application.
-```
+This project demonstrates the implementation of a Retrieval-Augmented Generation (RAG) pipeline using Streamlit, LangChain, Google Gemini, and FAISS.
+
+By combining semantic search with Large Language Models, the application enables users to interact with PDF documents through natural language questions and receive context-aware responses.
