@@ -1,0 +1,19 @@
+# Virtual environment
+venv/
+env/
+
+# Environment variables and API keys
+.env
+
+# FAISS generated database
+faiss_index/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE settings
+.vscode/
+
+# Streamlit
+.streamlit/secrets.toml
